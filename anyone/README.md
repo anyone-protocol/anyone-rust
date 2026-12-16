@@ -235,27 +235,42 @@ checks that the package refuses to install without agreement and installs with i
 service's command bootstraps on the live network and serves SOCKS, that its output never names Tor
 or Arti, and that purging cleans up.
 
-A tag releases the packages after the same jobs pass:
+A tag builds the packages for release after the same jobs pass:
 
-- `vX.Y.Z-anyoneN-betaM` publishes version `X.Y.Z+anyoneN~betaM-1~SUITE+1` to `anon-beta-SUITE`
-- `vX.Y.Z-anyoneN` publishes version `X.Y.Z+anyoneN-1~SUITE+1` to `anon-live-SUITE`
+- `vX.Y.Z-anyoneN-betaM` builds version `X.Y.Z+anyoneN~betaM-1~SUITE+1` for `anon-beta-SUITE`
+- `vX.Y.Z-anyoneN` builds version `X.Y.Z+anyoneN-1~SUITE+1` for `anon-live-SUITE`
 
 `X.Y.Z` must match the version of the `arti` crate. `SUITE` is `d12.bookworm`, `d13.trixie`,
 `jammy`, `noble`, or `resolute`, the suffixes the Anon package uses, and the distributions are the
 Anon client's own, so users add the Anyone apt repository as for the Anon client and run
 `apt install anyone-rust`. A beta version sorts below the live version with the same `N`.
 
-Publishing signs each upload with the repository's key and uploads it to the apt repository's
-incoming queue, the same way the Anon client's workflow does. It runs in the GitHub environment
-`release` and uses the secrets `DEBIAN_PRIVATE_KEY`, `DEBIAN_FINGERPRINT`, `DEBIAN_HOST`, and
-`DEBIAN_ID_RSA`. Before the first tag, create that environment with a required reviewer, store the
-secrets in it rather than in the repository, and limit it to tags matching `v*-anyone*`. If the
-environment does not exist, GitHub creates it with no protection on first use. A tag is published
-only if its commit is on `main`.
+Releasing has two steps, and neither uses a GitHub secret.
+
+1. The workflow creates a GitHub release for the tag, only if the tag's commit is on `main`. The
+   release has the ten packages and `anyone-rust-TAG-packages.tar`, which holds each package with
+   its `.changes` and `.buildinfo` files under their real names. GitHub replaces the `~` in release
+   file names, so the publish job reads the archive, not the separate files.
+2. The Nomad job in `anyone/anyone-rust-publish.hcl` publishes a release to the apt repository.
+   Register it once, then dispatch it with the tag, from the job's page in the Nomad UI or with:
+
+   ```
+   nomad job dispatch -namespace live-services -meta tag=v2.8.0-anyone1-beta1 anyone-rust-publish
+   ```
+
+The job downloads the archive and checks that every upload is for the tag's channel. It uploads
+them to the apt repository's incoming queue over SSH and processes the queue, the same way the Anon
+client's releases are published. Then it checks that every suite in the repository lists the new
+version, and it fails if one does not.
+
+The job reads its SSH key from Vault at `kv/live-services/anyone-rust-publish`, in the field
+`ssh_key`, as a base64-encoded private key. The matching public key must be one of the apt
+repository's authorized upload keys. The job finds the repository through the Consul service
+`anon-debian-repo-reprepro`.
 
 The apt repository processes each suite's upload on its own, so a failed publish can leave some
-suites with the new version and others without it. Check which suites have it before running the
-release again. The Anon client's releases go through the same incoming queue.
+suites with the new version and others without it. Dispatching the job again is safe: suites that
+already have the version are skipped.
 
 ## Container image
 
