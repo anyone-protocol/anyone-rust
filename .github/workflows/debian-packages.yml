@@ -193,44 +193,29 @@ jobs:
           test ! -e /var/lib/anyone-rust
           test -z "$(debconf-show anyone-rust)"
 
-  publish:
+  release:
     needs: [drift, test, smoke]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
-    container: docker.io/library/debian:bookworm
-    environment: release
-    concurrency: release
+    permissions:
+      contents: write
     steps:
-      - name: Install tools
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends devscripts dput openssh-client gnupg
-
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: deb-*
           path: pkg
+          merge-multiple: true
 
-      - name: Sign
+      - name: Create the GitHub release
         env:
-          DEBIAN_PRIVATE_KEY: ${{ secrets.DEBIAN_PRIVATE_KEY }}
-          DEBIAN_FINGERPRINT: ${{ secrets.DEBIAN_FINGERPRINT }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          echo "$DEBIAN_PRIVATE_KEY" | base64 -d | gpg --batch --import
-          for changes in pkg/*/*.changes; do
-            debsign -k"$DEBIAN_FINGERPRINT" --no-re-sign "$changes"
-          done
-
-      - name: Upload
-        env:
-          DEBIAN_HOST: ${{ secrets.DEBIAN_HOST }}
-          DEBIAN_ID_RSA: ${{ secrets.DEBIAN_ID_RSA }}
-        run: |
-          mkdir -p /root/.ssh
-          ssh-keyscan "$DEBIAN_HOST" > /root/.ssh/known_hosts
-          echo "$DEBIAN_ID_RSA" | base64 -d > /root/.ssh/id_rsa
-          chmod 600 /root/.ssh/id_rsa
-          printf '%s\n' '[anon]' "fqdn = $DEBIAN_HOST" 'incoming = /data/debian/incoming' \
-            'method = scp' 'login = reprepro' 'allow_unsigned_uploads = 0' > dput.cf
-          dput -c dput.cf anon pkg/*/*.changes
-          ssh "reprepro@$DEBIAN_HOST" "reprepro processincoming incoming"
+          tar -cf "anyone-rust-$TAG-packages.tar" -C pkg .
+          prerelease=()
+          if [[ "$TAG" == *-beta* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+            --notes "Debian and Ubuntu packages for amd64 and arm64." "${prerelease[@]}" \
+            pkg/*.deb "anyone-rust-$TAG-packages.tar"
