@@ -266,7 +266,8 @@ version, and it fails if one does not.
 The job reads its SSH key from Vault at `kv/live-services/anyone-rust-publish`, in the field
 `ssh_key`, as a base64-encoded private key. The matching public key must be one of the apt
 repository's authorized upload keys. The job finds the repository through the Consul service
-`anon-debian-repo-reprepro`.
+`anon-debian-repo-reprepro`. It requests the repository's `deb-repo` host volume without mounting
+it, so it only runs on the host that already holds the repository's signing key.
 
 The apt repository processes each suite's upload on its own, so a failed publish can leave some
 suites with the new version and others without it. Dispatching the job again is safe: suites that
