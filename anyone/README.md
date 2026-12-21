@@ -277,6 +277,21 @@ The apt repository processes each suite's upload on its own, so a failed publish
 suites with the new version and others without it. Dispatching the job again is safe: suites that
 already have the version are skipped.
 
+The job uses the host's network, because it connects to the repository's published port on the
+same host. When it fails, its exit code, shown in the allocation's events, says where:
+
+| Exit code | Step |
+| --- | --- |
+| 10 | The tag is not a release tag |
+| 11 | The repository's Consul service is not registered |
+| 12 | Installing the job's tools failed |
+| 13 | Downloading the release archive failed |
+| 14 | The archive does not hold the ten uploads for the tag's channel |
+| 15 | The repository's SSH server did not answer |
+| 16 | The upload was refused, for example because the key is not authorized |
+| 17 | Processing the repository's incoming queue failed |
+| 18 | A suite does not list the new version |
+
 ## Container image
 
 `.github/workflows/build-and-publish-image.yml` builds the `Dockerfile` on every push to `main`
