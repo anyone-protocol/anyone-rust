@@ -79,8 +79,8 @@ job "anyone-rust-publish" {
         set -euo pipefail
 
         tag="$NOMAD_META_tag"
-        if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-anyone[1-9][0-9]*(-beta[1-9][0-9]*)?$ ]]; then
-          echo "Tag $tag is not vX.Y.Z-anyoneN or vX.Y.Z-anyoneN-betaM." >&2
+        if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-anyone-v[1-9][0-9]*\.(0|[1-9][0-9]*)(-beta)?$ ]]; then
+          echo "Tag $tag is not vX.Y.Z-anyone-vA.B or vX.Y.Z-anyone-vA.B-beta." >&2
           exit 1
         fi
         case "$tag" in

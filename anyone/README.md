@@ -96,8 +96,9 @@ with a merge commit, so upstream's history stays as it is. Merge release tags on
    **Create a merge commit**, never squash or rebase, which would rewrite upstream's history. The
    branch can be deleted after the merge.
 
-8. Release from `main` as in [Builds and releases](#builds-and-releases), starting again at
-   `anyone1`: `vX.Y.Z-anyone1-beta1`, then `vX.Y.Z-anyone1`.
+8. Release from `main` as in [Builds and releases](#builds-and-releases):
+   `vX.Y.Z-anyone-vA.B-beta`, then `vX.Y.Z-anyone-vA.B`. Keep the previous `A.B` unless this
+   fork's own changes are different.
 
 ## Regenerating the network identity
 
@@ -237,13 +238,16 @@ or Arti, and that purging cleans up.
 
 A tag builds the packages for release after the same jobs pass:
 
-- `vX.Y.Z-anyoneN-betaM` builds version `X.Y.Z+anyoneN~betaM-1~SUITE+1` for `anon-beta-SUITE`
-- `vX.Y.Z-anyoneN` builds version `X.Y.Z+anyoneN-1~SUITE+1` for `anon-live-SUITE`
+- `vX.Y.Z-anyone-vA.B-beta` builds version `X.Y.Z+anyoneA.B~beta-1~SUITE+1` for `anon-beta-SUITE`
+- `vX.Y.Z-anyone-vA.B` builds version `X.Y.Z+anyoneA.B-1~SUITE+1` for `anon-live-SUITE`
 
-`X.Y.Z` must match the version of the `arti` crate. `SUITE` is `d12.bookworm`, `d13.trixie`,
-`jammy`, `noble`, or `resolute`, the suffixes the Anon package uses, and the distributions are the
-Anon client's own, so users add the Anyone apt repository as for the Anon client and run
-`apt install anyone-rust`. A beta version sorts below the live version with the same `N`.
+`X.Y.Z` must match the version of the `arti` crate. `A.B` is the version of this fork's own
+changes and carries over from one upstream release to the next: a fix raises `B`, and a larger
+change raises `A` and resets `B` to `0`. `SUITE` is `d12.bookworm`, `d13.trixie`, `jammy`,
+`noble`, or `resolute`, the suffixes the Anon package uses, and the distributions are the Anon
+client's own, so users add the Anyone apt repository as for the Anon client and run
+`apt install anyone-rust`. A beta version sorts below the live version with the same `A.B`. A
+change after a beta takes the next `A.B`, starting again with a beta.
 
 Releasing has two steps, and neither uses a GitHub secret.
 
@@ -255,7 +259,7 @@ Releasing has two steps, and neither uses a GitHub secret.
    Register it once, then dispatch it with the tag, from the job's page in the Nomad UI or with:
 
    ```
-   nomad job dispatch -namespace live-services -meta tag=v2.8.0-anyone1-beta1 anyone-rust-publish
+   nomad job dispatch -namespace live-services -meta tag=v2.8.0-anyone-v1.0-beta anyone-rust-publish
    ```
 
 The job downloads the archive and checks that every upload is for the tag's channel. It uploads
