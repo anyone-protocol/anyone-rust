@@ -84,8 +84,8 @@ jobs:
         run: |
           upstream=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/arti/Cargo.toml | head -n 1)
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-anyone([1-9][0-9]*)(-beta([1-9][0-9]*))?$ ]]; then
-              echo "Tag $GITHUB_REF_NAME is not vX.Y.Z-anyoneN or vX.Y.Z-anyoneN-betaM." >&2
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-anyone-v([1-9][0-9]*\.(0|[1-9][0-9]*))(-beta)?$ ]]; then
+              echo "Tag $GITHUB_REF_NAME is not vX.Y.Z-anyone-vA.B or vX.Y.Z-anyone-vA.B-beta." >&2
               exit 1
             fi
             if [[ "${BASH_REMATCH[1]}" != "$upstream" ]]; then
@@ -94,7 +94,7 @@ jobs:
             fi
             if [[ -n "${BASH_REMATCH[4]}" ]]; then
               channel=beta
-              version="$upstream+anyone${BASH_REMATCH[2]}~beta${BASH_REMATCH[4]}"
+              version="$upstream+anyone${BASH_REMATCH[2]}~beta"
             else
               channel=live
               version="$upstream+anyone${BASH_REMATCH[2]}"
