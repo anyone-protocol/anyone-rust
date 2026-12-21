@@ -17,6 +17,12 @@ job "anyone-rust-publish" {
   }
 
   group "anyone-rust-publish" {
+    volume "deb-repo" {
+      type      = "host"
+      source    = "deb-repo"
+      read_only = true
+    }
+
     restart {
       attempts = 0
       mode     = "fail"
